@@ -43,8 +43,17 @@ mvn -q compile exec:java
 
 Type `h` for the command list. Example session: `b a 2 2` (build an archer),
 `w` (start wave), `r 10` (run 10 seconds in real time). `m` is a read-only monitor
-that redraws `GET /api/game/state` twice a second (Enter stops), handy while
-another client, Postman or curl drives the game. It only uses the public
+that redraws `GET /api/game/state` twice a second until Enter (or for `m <seconds>`).
+
+For a second terminal that only watches, with no input and no time limit (stop with
+Ctrl-C), start the client in watch mode. It never resets or changes the game, so it
+is handy while another client, Postman or curl drives it:
+
+```bash
+mvn -q compile exec:java -Dexec.args="--watch"
+```
+
+The client only uses the public
 REST API, so it doubles as a check of the contract. The graded game UI is the
 separate C# client.
 

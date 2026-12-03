@@ -92,6 +92,21 @@ class GameApiTest {
     }
 
     @Test
+    void infoReturnsTheMapWithoutResettingTheGame() throws Exception {
+        buildArcher(0, 0);
+
+        mvc.perform(get("/api/game/info"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gridWidth").value(12))
+                .andExpect(jsonPath("$.waypoints", hasSize(6)))
+                .andExpect(jsonPath("$.totalWaves").value(5))
+                .andExpect(jsonPath("$.gold").value(150));
+
+        mvc.perform(get("/api/game/state"))
+                .andExpect(jsonPath("$.towers", hasSize(1)));
+    }
+
+    @Test
     void tickRejectsNonPositiveOrMissingDelta() throws Exception {
         postJson("/api/game/tick", "{\"deltaTime\":0}").andExpect(status().isBadRequest());
         postJson("/api/game/tick", "{\"deltaTime\":-1}").andExpect(status().isBadRequest());

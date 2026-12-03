@@ -29,6 +29,11 @@ public class GameService {
 
     public synchronized InitResponse init() {
         engine = engineFactory.create();
+        return info();
+    }
+
+    /** Map and current headline numbers, without resetting the game. */
+    public synchronized InitResponse info() {
         GameSnapshot snapshot = engine.snapshot();
         return new InitResponse(map.gridWidth(), map.gridHeight(),
                 map.path().waypoints().stream().map(p -> new PointDto(p.x(), p.y())).toList(),

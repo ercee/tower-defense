@@ -54,6 +54,48 @@
           }
         },
         {
+          "name": "Read map info (no reset)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"grid 12x8\", s.gridWidth === 12 && s.gridHeight === 8);",
+                  "check(\"6 waypoints\", s.waypoints.length === 6);",
+                  "check(\"5 waves\", s.totalWaves === 5);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "info"
+              ]
+            },
+            "description": "Map and headline numbers without resetting the game."
+          }
+        },
+        {
           "name": "Read state (no time passes)",
           "event": [
             {

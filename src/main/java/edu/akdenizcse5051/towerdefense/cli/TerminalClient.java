@@ -26,7 +26,7 @@ public final class TerminalClient {
               w                   start the next wave
               t [seconds]         advance time (default 0.1)
               r [seconds]         run in real time (default 10), stops when the wave ends
-              m [seconds]         monitor: redraw the live game (read-only, default 60), Enter stops
+              m [seconds]         monitor the live game (read-only); until Enter unless a time is given
               i                   start a new game
               h                   this help       q   quit
             <tower> is an id like tower-1, or just the number 1.
@@ -42,9 +42,37 @@ public final class TerminalClient {
         this.client = client;
     }
 
+    /** Usage: [--watch] [serverUrl]. With --watch the client only monitors, forever. */
     public static void main(String[] args) {
-        String url = args.length > 0 ? args[0] : "http://localhost:8080";
-        new TerminalClient(new GameClient(url)).run(new Scanner(System.in));
+        List<String> params = List.of(args);
+        String url = params.stream()
+                .filter(a -> !a.startsWith("--"))
+                .findFirst()
+                .orElse("http://localhost:8080");
+        TerminalClient terminal = new TerminalClient(new GameClient(url));
+        if (params.contains("--watch")) {
+            terminal.monitorForever();
+        } else {
+            terminal.run(new Scanner(System.in));
+        }
+    }
+
+    /** Non-interactive and read-only: never resets or changes the game; stop with Ctrl-C. */
+    private void monitorForever() {
+        while (true) {
+            try {
+                if (init == null) {
+                    init = client.info();
+                }
+                snapshot = client.state();
+                System.out.print(CLEAR_SCREEN + BoardRenderer.render(init, snapshot));
+                System.out.println("[monitoring - Ctrl-C to quit]");
+            } catch (ApiException e) {
+                System.out.print(CLEAR_SCREEN);
+                System.out.println("Waiting for the server: " + e.getMessage());
+            }
+            pause(WATCH_MILLIS);
+        }
     }
 
     private void run(Scanner in) {
@@ -100,7 +128,8 @@ public final class TerminalClient {
                     draw();
                 }
                 case "r" -> runRealTime(seconds(args, 10));
-                case "m" -> watch(seconds(args, 60));
+                case "m" -> watch(args.length < 2
+                        ? Double.POSITIVE_INFINITY : seconds(args, 0));
                 case "i" -> {
                     newGame();
                     draw();
@@ -143,7 +172,9 @@ public final class TerminalClient {
 
     /** Polls the read-only state endpoint; time only moves if someone else ticks. */
     private void watch(double seconds) {
-        long deadline = System.currentTimeMillis() + (long) (seconds * 1000);
+        long deadline = Double.isInfinite(seconds)
+                ? Long.MAX_VALUE
+                : System.currentTimeMillis() + (long) (seconds * 1000);
         while (System.currentTimeMillis() < deadline && !enterPressed()) {
             snapshot = client.state();
             draw();

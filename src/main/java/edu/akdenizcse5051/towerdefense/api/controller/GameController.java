@@ -26,6 +26,11 @@ public class GameController {
         return service.init();
     }
 
+    @GetMapping("/info")
+    public InitResponse info() {
+        return service.info();
+    }
+
     @GetMapping("/state")
     public SnapshotResponse state() {
         return SnapshotResponse.from(service.state());

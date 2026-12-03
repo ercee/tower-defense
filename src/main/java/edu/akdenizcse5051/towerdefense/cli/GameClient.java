@@ -26,6 +26,10 @@ public class GameClient {
         return send("POST", "/api/game/init", null);
     }
 
+    public JsonNode info() {
+        return send("GET", "/api/game/info", null);
+    }
+
     public JsonNode state() {
         return send("GET", "/api/game/state", null);
     }

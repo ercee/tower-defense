@@ -5,13 +5,16 @@ The server keeps exactly one game in memory. The client drives time by calling `
 
 Every mutating call except `init` returns the full **snapshot** (see below), so a
 client only needs one rendering path. `GET /api/game/state` returns the same
-snapshot without changing anything, for monitors or a client that just attached.
+snapshot without changing anything, and `GET /api/game/info` returns the map and
+headline numbers in the `init` format, so monitors and clients that attach later
+need neither a reset nor a tick.
 
 ## Endpoints
 
 | Method | Path | Body | Success |
 |---|---|---|---|
 | POST | `/api/game/init` | none | 200, init response |
+| GET | `/api/game/info` | none | 200, init response (read-only, does not reset the game) |
 | GET | `/api/game/state` | none | 200, snapshot (read-only, time does not advance) |
 | POST | `/api/game/tick` | `{ "deltaTime": 0.1 }` | 200, snapshot |
 | POST | `/api/waves/next` | none | 200, snapshot |
