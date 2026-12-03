@@ -1,0 +1,2739 @@
+{
+  "info": {
+    "name": "Tower Defense Engine - step by step",
+    "description": "Walks through every stage of the game against http://localhost:8080.\n\nStart the server first (mvn spring-boot:run).\n\nManual: send the requests top to bottom. Each one has tests that show what should be true afterwards. For the 'Run wave N to the end' requests press Send repeatedly until gameState is no longer WAVE_ACTIVE.\n\nAutomatic: use the Collection Runner on folders 00-06 (a full winning game), 07 (error cases) or 08 (game over). Run one folder at a time; each starts from its own reset or continues the previous one.\n\nVariables: baseUrl (server address), dt (seconds per tick).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Setup",
+      "description": "Start a fresh game.",
+      "item": [
+        {
+          "name": "Init game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"grid 12x8\", s.gridWidth === 12 && s.gridHeight === 8);",
+                  "check(\"6 waypoints\", s.waypoints.length === 6);",
+                  "check(\"200 gold, 10 base health\", s.gold === 200 && s.baseHealth === 10);",
+                  "check(\"wave 0 of 5\", s.currentWave === 0 && s.totalWaves === 5);",
+                  "check(\"PREPARATION\", s.gameState === 'PREPARATION');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/init",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "init"
+              ]
+            },
+            "description": "Resets the game to its starting state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Wave 1",
+      "description": "Build a small defence, then fight the first wave.",
+      "item": [
+        {
+          "name": "Build ARCHER at (2,2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"tower-1 is an ARCHER\", s.towers[0].id === 'tower-1' && s.towers[0].type === 'ARCHER');",
+                  "check(\"default strategy NEAREST\", s.towers[0].strategy === 'NEAREST');",
+                  "check(\"gold 150\", s.gold === 150);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 2,\n  \"y\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Build ICE at (4,4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"tower-2 is an ICE tower\", s.towers[1].id === 'tower-2' && s.towers[1].type === 'ICE');",
+                  "check(\"gold 75\", s.gold === 75);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ICE\",\n  \"x\": 4,\n  \"y\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upgrade tower-1: RANGE_BOOST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"upgrade listed\", JSON.stringify(s.towers[0].upgrades) === '[\"RANGE_BOOST\"]');",
+                  "check(\"range grew to 4\", s.towers[0].range === 4);",
+                  "check(\"gold 35\", s.gold === 35);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"RANGE_BOOST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set tower-1 strategy: LOWEST_HP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"strategy changed\", s.towers[0].strategy === 'LOWEST_HP');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/strategy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "strategy"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategy\": \"LOWEST_HP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 1\", s.waveNumber === 1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Tick once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"a goblin has spawned\", s.enemies.length >= 1 && s.enemies[0].type === 'GOBLIN');",
+                  "check(\"still WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Single step. Change the dt collection variable to step faster or slower.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Run wave 1 to the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is PREPARATION\", s.gameState === \"PREPARATION\");",
+                  "  check(\"base health 10\", s.baseHealth === 10);",
+                  "  check(\"gold is 85\", s.gold === 85);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 1\", s.waveNumber === 1);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ticks repeatedly until the wave is over. In the Collection Runner this loops by itself; when sending manually, press Send until gameState leaves WAVE_ACTIVE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Wave 2",
+      "description": "Back in PREPARATION: add a tower, fight wave 2.",
+      "item": [
+        {
+          "name": "Build ARCHER at (4,5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"tower-3 added\", s.towers.length === 3 && s.towers[2].id === 'tower-3');",
+                  "check(\"gold 35\", s.gold === 35);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 4,\n  \"y\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 2\", s.waveNumber === 2);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 2 to the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is PREPARATION\", s.gameState === \"PREPARATION\");",
+                  "  check(\"base health 10\", s.baseHealth === 10);",
+                  "  check(\"gold is 115\", s.gold === 115);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 2\", s.waveNumber === 2);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ticks repeatedly until the wave is over. In the Collection Runner this loops by itself; when sending manually, press Send until gameState leaves WAVE_ACTIVE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Wave 3",
+      "description": "Armored enemies appear.",
+      "item": [
+        {
+          "name": "Build ARCHER at (2,4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"gold 65\", s.gold === 65);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 2,\n  \"y\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Build ARCHER at (7,3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"5 towers\", s.towers.length === 5);",
+                  "check(\"gold 15\", s.gold === 15);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 7,\n  \"y\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 3\", s.waveNumber === 3);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 3 to the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is PREPARATION\", s.gameState === \"PREPARATION\");",
+                  "  check(\"base health 10\", s.baseHealth === 10);",
+                  "  check(\"gold is 125\", s.gold === 125);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 3\", s.waveNumber === 3);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ticks repeatedly until the wave is over. In the Collection Runner this loops by itself; when sending manually, press Send until gameState leaves WAVE_ACTIVE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Wave 4",
+      "description": "Upgrade the first archer to fire twice per attack.",
+      "item": [
+        {
+          "name": "Upgrade tower-1: DOUBLE_SHOT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"two upgrades stacked\", JSON.stringify(s.towers[0].upgrades) === '[\"RANGE_BOOST\",\"DOUBLE_SHOT\"]');",
+                  "check(\"gold 45\", s.gold === 45);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"DOUBLE_SHOT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 4\", s.waveNumber === 4);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 4 to the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is PREPARATION\", s.gameState === \"PREPARATION\");",
+                  "  check(\"base health 10\", s.baseHealth === 10);",
+                  "  check(\"gold is 225\", s.gold === 225);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 4\", s.waveNumber === 4);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ticks repeatedly until the wave is over. In the Collection Runner this loops by itself; when sending manually, press Send until gameState leaves WAVE_ACTIVE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Wave 5 (final)",
+      "description": "Poison, a cannon, and the boss wave.",
+      "item": [
+        {
+          "name": "Upgrade tower-4: POISON_ARROW",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"gold 165\", s.gold === 165);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-4/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-4",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"POISON_ARROW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Build CANNON at (7,5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"tower-6 is a CANNON\", s.towers[5].id === 'tower-6' && s.towers[5].type === 'CANNON');",
+                  "check(\"gold 65\", s.gold === 65);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CANNON\",\n  \"x\": 7,\n  \"y\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 5\", s.waveNumber === 5);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 5 to the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is VICTORY\", s.gameState === \"VICTORY\");",
+                  "  check(\"base health 10\", s.baseHealth === 10);",
+                  "  check(\"gold is 365\", s.gold === 365);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 5\", s.waveNumber === 5);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ticks repeatedly until the wave is over. In the Collection Runner this loops by itself; when sending manually, press Send until gameState leaves WAVE_ACTIVE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 After victory",
+      "description": "Once the game is won the simulation is frozen.",
+      "item": [
+        {
+          "name": "Start another wave (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Build tower (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 0,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upgrade tower (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-5/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-5",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"RANGE_BOOST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change strategy (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/strategy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "strategy"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategy\": \"FASTEST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tick changes nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"still VICTORY\", s.gameState === 'VICTORY');",
+                  "check(\"gold unchanged\", s.gold === 365);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Advances the simulation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Error cases",
+      "description": "Runs on a fresh game. Each request shows one rule.",
+      "item": [
+        {
+          "name": "Reset game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"PREPARATION\", s.gameState === 'PREPARATION');",
+                  "check(\"200 gold\", s.gold === 200);",
+                  "check(\"10 base health\", s.baseHealth === 10);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/init",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "init"
+              ]
+            },
+            "description": "Resets the game to its starting state."
+          }
+        },
+        {
+          "name": "400 build on the path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 1,\n  \"y\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 build off the grid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 12,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 unknown tower type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LASER\",\n  \"x\": 0,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 missing y",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "The y field is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"type\": \"ARCHER\", \"x\": 0 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 deltaTime is zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Advances the simulation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": 0 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 deltaTime is negative",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Advances the simulation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": -1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 deltaTime missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Advances the simulation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "404 upgrade unknown tower",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 404', pm.response.code === 404);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-99/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-99",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"RANGE_BOOST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "404 strategy unknown tower",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 404', pm.response.code === 404);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-99/strategy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-99",
+                "strategy"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategy\": \"FASTEST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Build ARCHER at (0,0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"gold 150\", s.gold === 150);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 0,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "409 cell already occupied",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 0,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Build CANNON at (1,0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 201', pm.response.code === 201);",
+                  "check(\"gold 50\", s.gold === 50);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CANNON\",\n  \"x\": 1,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "409 not enough gold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CANNON\",\n  \"x\": 2,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upgrade tower-1: RANGE_BOOST",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"gold 10\", s.gold === 10);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"RANGE_BOOST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "409 same upgrade twice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"RANGE_BOOST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 unknown upgrade type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/upgrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "upgrade"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upgradeType\": \"LASER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 unknown strategy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 400', pm.response.code === 400);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers/tower-1/strategy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers",
+                "tower-1",
+                "strategy"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategy\": \"RANDOM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start wave 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 1\", s.waveNumber === 1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "409 start wave while one is active",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Game over",
+      "description": "Play with no towers and let the base fall.",
+      "item": [
+        {
+          "name": "Reset game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"PREPARATION\", s.gameState === 'PREPARATION');",
+                  "check(\"200 gold\", s.gold === 200);",
+                  "check(\"10 base health\", s.baseHealth === 10);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/init",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "init"
+              ]
+            },
+            "description": "Resets the game to its starting state."
+          }
+        },
+        {
+          "name": "Start wave 1 (no defences)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 1\", s.waveNumber === 1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 1 (enemies leak)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"game state is PREPARATION\", s.gameState === \"PREPARATION\");",
+                  "  check(\"base health 5\", s.baseHealth === 5);",
+                  "  check(\"gold is 200\", s.gold === 200);",
+                  "  check(\"no enemies left\", s.enemies.length === 0);",
+                  "  check(\"wave number 1\", s.waveNumber === 1);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Every leaked enemy costs 1 base health."
+          }
+        },
+        {
+          "name": "Start wave 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"WAVE_ACTIVE\", s.gameState === 'WAVE_ACTIVE');",
+                  "check(\"wave number 2\", s.waveNumber === 2);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Run wave 2 (base falls)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "const n = Number(pm.collectionVariables.get('loopCount') || 0) + 1;",
+                  "if (pm.response.code === 200 && s.gameState === 'WAVE_ACTIVE' && n < 800) {",
+                  "  pm.collectionVariables.set('loopCount', n);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.unset('loopCount');",
+                  "  check('HTTP 200', pm.response.code === 200);",
+                  "  check(\"GAME_OVER\", s.gameState === 'GAME_OVER');",
+                  "  check(\"base health 0\", s.baseHealth === 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The base runs out of health."
+          }
+        },
+        {
+          "name": "Start wave after game over (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/waves/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "waves",
+                "next"
+              ]
+            },
+            "description": "Starts the next wave. Enemies appear on the following ticks."
+          }
+        },
+        {
+          "name": "Build after game over (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 409', pm.response.code === 409);",
+                  "check(\"error message present\", typeof s.error === 'string' && s.error.length > 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/towers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "towers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ARCHER\",\n  \"x\": 0,\n  \"y\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tick changes nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"still GAME_OVER\", s.gameState === 'GAME_OVER');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/tick",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "tick"
+              ]
+            },
+            "description": "Advances the simulation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"deltaTime\": {{dt}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "dt",
+      "value": "0.25"
+    }
+  ]
+}

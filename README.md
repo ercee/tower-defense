@@ -23,6 +23,15 @@ mvn spring-boot:run   # start the server on http://localhost:8080
 Then call `POST /api/game/init` to start a game (see [docs/API.md](docs/API.md)).
 The port is set in `src/main/resources/application.properties`.
 
+### Postman collection
+
+[docs/postman/tower-defense.postman_collection.json](docs/postman/tower-defense.postman_collection.json)
+walks through the whole game step by step (import it in Postman, server running):
+a full winning game (folders 00-06), error cases (07) and a game over (08). Every
+request has tests that state what should be true afterwards. Use the Collection
+Runner for automatic runs, or send requests by hand; for the "Run wave N to the
+end" requests keep pressing Send until `gameState` leaves `WAVE_ACTIVE`.
+
 ### Terminal UI
 
 A small text client for trying the game without the real UI. Start the server as
