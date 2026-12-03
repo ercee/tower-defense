@@ -107,6 +107,27 @@ class GameApiTest {
     }
 
     @Test
+    void openApiDocumentDescribesEveryEndpoint() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Tower Defense Engine API"))
+                .andExpect(jsonPath("$.paths['/api/game/init'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/game/info'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/game/state'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/game/tick'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/waves/next'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/towers'].post.responses['409']").exists())
+                .andExpect(jsonPath("$.paths['/api/towers/{towerId}/upgrade'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/towers/{towerId}/strategy'].put").exists());
+    }
+
+    @Test
+    void swaggerUiIsServed() throws Exception {
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+    }
+
+    @Test
     void tickRejectsNonPositiveOrMissingDelta() throws Exception {
         postJson("/api/game/tick", "{\"deltaTime\":0}").andExpect(status().isBadRequest());
         postJson("/api/game/tick", "{\"deltaTime\":-1}").andExpect(status().isBadRequest());

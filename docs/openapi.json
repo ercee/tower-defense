@@ -1,0 +1,552 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tower Defense Engine API",
+    "description": "Local game engine for the CSE5051 term project. The client drives time with POST /api/game/tick; every mutating call returns the full snapshot. Errors use { \"error\": \"...\" } with 400 (bad input), 404 (unknown tower), 409 (rule conflict).",
+    "version": "2.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local game engine"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Towers",
+      "description": "Build, upgrade and configure towers"
+    },
+    {
+      "name": "Game",
+      "description": "Start, observe and advance the game"
+    },
+    {
+      "name": "Waves",
+      "description": "Wave control"
+    }
+  ],
+  "paths": {
+    "/api/towers/{towerId}/strategy": {
+      "put": {
+        "tags": [
+          "Towers"
+        ],
+        "summary": "Change a tower's targeting strategy",
+        "description": "NEAREST, LOWEST_HP or FASTEST. Free of charge.",
+        "operationId": "changeStrategy",
+        "parameters": [
+          {
+            "name": "towerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Unknown strategy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown tower id",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The game is over",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/waves/next": {
+      "post": {
+        "tags": [
+          "Waves"
+        ],
+        "summary": "Start the next wave",
+        "description": "Moves the game to WAVE_ACTIVE; enemies appear on the following ticks.",
+        "operationId": "next",
+        "responses": {
+          "409": {
+            "description": "A wave is already active, or the game is over",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/towers": {
+      "post": {
+        "tags": [
+          "Towers"
+        ],
+        "summary": "Build a tower",
+        "description": "Charges the tower's cost. ARCHER 50, CANNON 100, ICE 75 gold.",
+        "operationId": "build",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildTowerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Unknown type, missing field, off the grid or on the path",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Cell occupied, not enough gold, or the game is over",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/towers/{towerId}/upgrade": {
+      "post": {
+        "tags": [
+          "Towers"
+        ],
+        "summary": "Upgrade a tower",
+        "description": "Wraps the tower in a decorator. POISON_ARROW 60, DOUBLE_SHOT 80, RANGE_BOOST 40 gold; each once per tower.",
+        "operationId": "upgrade",
+        "parameters": [
+          {
+            "name": "towerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Unknown upgrade type",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown tower id",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already applied, not enough gold, or the game is over",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/tick": {
+      "post": {
+        "tags": [
+          "Game"
+        ],
+        "summary": "Advance the simulation",
+        "description": "Moves enemies, applies status effects, fires towers and spawns the active wave. Frozen once the game is won or lost.",
+        "operationId": "tick",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "deltaTime missing or not positive",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/init": {
+      "post": {
+        "tags": [
+          "Game"
+        ],
+        "summary": "Start or reset the game",
+        "description": "Resets everything and returns the map, starting gold and wave count.",
+        "operationId": "init",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/state": {
+      "get": {
+        "tags": [
+          "Game"
+        ],
+        "summary": "Current snapshot (read-only)",
+        "description": "Does not advance time; useful for monitors.",
+        "operationId": "state",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/game/info": {
+      "get": {
+        "tags": [
+          "Game"
+        ],
+        "summary": "Map and headline numbers (read-only)",
+        "description": "Same format as init, but never resets the game.",
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StrategyRequest": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "NEAREST",
+              "LOWEST_HP",
+              "FASTEST"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "EnemyView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "hp": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxHp": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SnapshotResponse": {
+        "type": "object",
+        "properties": {
+          "towers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TowerView"
+            }
+          },
+          "enemies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnemyView"
+            }
+          },
+          "projectiles": {
+            "type": "array",
+            "items": {}
+          },
+          "gold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "baseHealth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waveNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gameState": {
+            "type": "string"
+          }
+        }
+      },
+      "TowerView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "range": {
+            "type": "number",
+            "format": "double"
+          },
+          "strategy": {
+            "type": "string"
+          },
+          "upgrades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BuildTowerRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ARCHER",
+              "CANNON",
+              "ICE"
+            ]
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "type",
+          "x",
+          "y"
+        ]
+      },
+      "UpgradeRequest": {
+        "type": "object",
+        "properties": {
+          "upgradeType": {
+            "type": "string",
+            "enum": [
+              "POISON_ARROW",
+              "DOUBLE_SHOT",
+              "RANGE_BOOST"
+            ]
+          }
+        },
+        "required": [
+          "upgradeType"
+        ]
+      },
+      "TickRequest": {
+        "type": "object",
+        "properties": {
+          "deltaTime": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "deltaTime"
+        ]
+      },
+      "InitResponse": {
+        "type": "object",
+        "properties": {
+          "gridWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gridHeight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waypoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PointDto"
+            }
+          },
+          "gold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "baseHealth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentWave": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalWaves": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gameState": {
+            "type": "string"
+          }
+        }
+      },
+      "PointDto": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      }
+    }
+  }
+}

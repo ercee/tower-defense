@@ -23,6 +23,13 @@ mvn spring-boot:run   # start the server on http://localhost:8080
 Then call `POST /api/game/init` to start a game (see [docs/API.md](docs/API.md)).
 The port is set in `src/main/resources/application.properties`.
 
+### Swagger UI and OpenAPI
+
+With the server running, open <http://localhost:8080/swagger-ui.html> to read the
+API and try every endpoint from the browser. The raw OpenAPI document is served at
+`/v3/api-docs`; a saved copy is in [docs/openapi.json](docs/openapi.json), which the
+C# side can feed to a client generator.
+
 ### Postman collection
 
 [docs/postman/tower-defense.postman_collection.json](docs/postman/tower-defense.postman_collection.json)

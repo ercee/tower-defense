@@ -3,6 +3,9 @@
 Base URL: `http://localhost:8080`. All bodies are JSON (`Content-Type: application/json`).
 The server keeps exactly one game in memory. The client drives time by calling `tick`.
 
+Interactive docs: <http://localhost:8080/swagger-ui.html>. Machine-readable spec:
+`/v3/api-docs` (saved copy: [openapi.json](openapi.json)).
+
 Every mutating call except `init` returns the full **snapshot** (see below), so a
 client only needs one rendering path. `GET /api/game/state` returns the same
 snapshot without changing anything, and `GET /api/game/info` returns the map and
