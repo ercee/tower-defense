@@ -4,13 +4,15 @@ Base URL: `http://localhost:8080`. All bodies are JSON (`Content-Type: applicati
 The server keeps exactly one game in memory. The client drives time by calling `tick`.
 
 Every mutating call except `init` returns the full **snapshot** (see below), so a
-client only needs one rendering path.
+client only needs one rendering path. `GET /api/game/state` returns the same
+snapshot without changing anything, for monitors or a client that just attached.
 
 ## Endpoints
 
 | Method | Path | Body | Success |
 |---|---|---|---|
 | POST | `/api/game/init` | none | 200, init response |
+| GET | `/api/game/state` | none | 200, snapshot (read-only, time does not advance) |
 | POST | `/api/game/tick` | `{ "deltaTime": 0.1 }` | 200, snapshot |
 | POST | `/api/waves/next` | none | 200, snapshot |
 | POST | `/api/towers` | `{ "type": "ARCHER", "x": 2, "y": 2 }` | 201, snapshot |

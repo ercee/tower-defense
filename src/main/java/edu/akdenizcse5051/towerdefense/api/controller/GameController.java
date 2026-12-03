@@ -5,6 +5,7 @@ import edu.akdenizcse5051.towerdefense.api.dto.InitResponse;
 import edu.akdenizcse5051.towerdefense.api.dto.SnapshotResponse;
 import edu.akdenizcse5051.towerdefense.api.dto.TickRequest;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +24,11 @@ public class GameController {
     @PostMapping("/init")
     public InitResponse init() {
         return service.init();
+    }
+
+    @GetMapping("/state")
+    public SnapshotResponse state() {
+        return SnapshotResponse.from(service.state());
     }
 
     @PostMapping("/tick")

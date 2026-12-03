@@ -1,6 +1,7 @@
 package edu.akdenizcse5051.towerdefense.api;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -69,6 +70,25 @@ class GameApiTest {
                 .andExpect(jsonPath("$.baseHealth").value(10))
                 .andExpect(jsonPath("$.waveNumber").value(0))
                 .andExpect(jsonPath("$.gameState").value("PREPARATION"));
+    }
+
+    @Test
+    void stateIsReadOnlyAndReflectsTheCurrentGame() throws Exception {
+        buildArcher(0, 0);
+        mvc.perform(post("/api/waves/next")).andExpect(status().isOk());
+
+        mvc.perform(get("/api/game/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.towers", hasSize(1)))
+                .andExpect(jsonPath("$.enemies", hasSize(0)))
+                .andExpect(jsonPath("$.projectiles", hasSize(0)))
+                .andExpect(jsonPath("$.gold").value(150))
+                .andExpect(jsonPath("$.waveNumber").value(1))
+                .andExpect(jsonPath("$.gameState").value("WAVE_ACTIVE"));
+
+        // Reading twice must not advance time: no enemy spawns without a tick.
+        mvc.perform(get("/api/game/state"))
+                .andExpect(jsonPath("$.enemies", hasSize(0)));
     }
 
     @Test

@@ -52,6 +52,48 @@
             },
             "description": "Resets the game to its starting state."
           }
+        },
+        {
+          "name": "Read state (no time passes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"PREPARATION\", s.gameState === 'PREPARATION');",
+                  "check(\"200 gold\", s.gold === 200);",
+                  "check(\"no towers\", s.towers.length === 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/state",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "state"
+              ]
+            },
+            "description": "Read-only snapshot. Time does not advance."
+          }
         }
       ]
     },
@@ -1141,6 +1183,48 @@
       "name": "06 After victory",
       "description": "Once the game is won the simulation is frozen.",
       "item": [
+        {
+          "name": "Read final state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "function check(name, cond) {",
+                  "  pm.test(name, function () { if (!cond) { throw new Error('Failed: ' + name); } });",
+                  "}",
+                  "check('HTTP 200', pm.response.code === 200);",
+                  "check(\"VICTORY\", s.gameState === 'VICTORY');",
+                  "check(\"gold 365\", s.gold === 365);",
+                  "check(\"wave 5\", s.waveNumber === 5);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/game/state",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "game",
+                "state"
+              ]
+            },
+            "description": "Read-only snapshot. Time does not advance."
+          }
+        },
         {
           "name": "Start another wave (rejected)",
           "event": [

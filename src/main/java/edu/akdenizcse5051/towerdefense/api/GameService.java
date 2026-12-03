@@ -36,6 +36,11 @@ public class GameService {
                 engine.totalWaves(), snapshot.gameState());
     }
 
+    /** Read-only view; does not advance time. */
+    public synchronized GameSnapshot state() {
+        return engine.snapshot();
+    }
+
     public synchronized GameSnapshot tick(double deltaTime) {
         engine.tick(deltaTime);
         return engine.snapshot();

@@ -26,6 +26,10 @@ public class GameClient {
         return send("POST", "/api/game/init", null);
     }
 
+    public JsonNode state() {
+        return send("GET", "/api/game/state", null);
+    }
+
     public JsonNode tick(double deltaTime) {
         return send("POST", "/api/game/tick", Map.of("deltaTime", deltaTime));
     }

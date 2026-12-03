@@ -42,7 +42,9 @@ mvn -q compile exec:java
 ```
 
 Type `h` for the command list. Example session: `b a 2 2` (build an archer),
-`w` (start wave), `r 10` (run 10 seconds in real time). It only uses the public
+`w` (start wave), `r 10` (run 10 seconds in real time). `m` is a read-only monitor
+that redraws `GET /api/game/state` twice a second (Enter stops), handy while
+another client, Postman or curl drives the game. It only uses the public
 REST API, so it doubles as a check of the contract. The graded game UI is the
 separate C# client.
 

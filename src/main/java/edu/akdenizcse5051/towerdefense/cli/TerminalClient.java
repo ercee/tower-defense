@@ -3,6 +3,7 @@ package edu.akdenizcse5051.towerdefense.cli;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -16,6 +17,7 @@ public final class TerminalClient {
     private static final List<String> STRATEGIES = List.of("NEAREST", "LOWEST_HP", "FASTEST");
     private static final double STEP_SECONDS = 0.1;
     private static final long STEP_MILLIS = 100;
+    private static final long WATCH_MILLIS = 500;
     private static final String HELP = """
             Commands:
               b <A|C|I> <x> <y>   build Archer / Cannon / Ice tower
@@ -24,6 +26,7 @@ public final class TerminalClient {
               w                   start the next wave
               t [seconds]         advance time (default 0.1)
               r [seconds]         run in real time (default 10), stops when the wave ends
+              m [seconds]         monitor: redraw the live game (read-only, default 60), Enter stops
               i                   start a new game
               h                   this help       q   quit
             <tower> is an id like tower-1, or just the number 1.
@@ -33,6 +36,7 @@ public final class TerminalClient {
     private final GameClient client;
     private JsonNode init;
     private JsonNode snapshot;
+    private Scanner input;
 
     private TerminalClient(GameClient client) {
         this.client = client;
@@ -44,6 +48,7 @@ public final class TerminalClient {
     }
 
     private void run(Scanner in) {
+        input = in;
         try {
             newGame();
         } catch (ApiException e) {
@@ -95,6 +100,7 @@ public final class TerminalClient {
                     draw();
                 }
                 case "r" -> runRealTime(seconds(args, 10));
+                case "m" -> watch(seconds(args, 60));
                 case "i" -> {
                     newGame();
                     draw();
@@ -130,9 +136,33 @@ public final class TerminalClient {
             if (isFinished(waveWasActive)) {
                 break;
             }
-            pause();
+            pause(STEP_MILLIS);
         }
         draw();
+    }
+
+    /** Polls the read-only state endpoint; time only moves if someone else ticks. */
+    private void watch(double seconds) {
+        long deadline = System.currentTimeMillis() + (long) (seconds * 1000);
+        while (System.currentTimeMillis() < deadline && !enterPressed()) {
+            snapshot = client.state();
+            draw();
+            System.out.println("[monitoring, press Enter to stop]");
+            pause(WATCH_MILLIS);
+        }
+        draw();
+    }
+
+    private boolean enterPressed() {
+        try {
+            if (System.in.available() > 0) {
+                input.nextLine();
+                return true;
+            }
+        } catch (IOException e) {
+            return true;
+        }
+        return false;
     }
 
     private boolean isFinished(boolean waveWasActive) {
@@ -145,9 +175,9 @@ public final class TerminalClient {
         return snapshot.get("gameState").asText();
     }
 
-    private void pause() {
+    private void pause(long millis) {
         try {
-            Thread.sleep(STEP_MILLIS);
+            Thread.sleep(millis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
