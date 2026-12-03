@@ -23,6 +23,20 @@ mvn spring-boot:run   # start the server on http://localhost:8080
 Then call `POST /api/game/init` to start a game (see [docs/API.md](docs/API.md)).
 The port is set in `src/main/resources/application.properties`.
 
+### Terminal UI
+
+A small text client for trying the game without the real UI. Start the server as
+above, then in a second terminal:
+
+```bash
+mvn -q compile exec:java
+```
+
+Type `h` for the command list. Example session: `b a 2 2` (build an archer),
+`w` (start wave), `r 10` (run 10 seconds in real time). It only uses the public
+REST API, so it doubles as a check of the contract. The graded game UI is the
+separate C# client.
+
 `.mvn/maven.config` points Maven at `.mvn/settings.xml`, which uses Maven Central
 only. Delete both files if you prefer your own Maven settings.
 
@@ -47,6 +61,7 @@ edu.akdenizcse5051.towerdefense
 │   │   ├── decorator/ Poison arrow, Double shot, Range boost
 │   │   └── effect/    HitEffect, FreezeEffect
 │   └── game/state/    Preparation, WaveActive, Victory, GameOver
+├── cli/               TerminalClient, GameClient, BoardRenderer (text UI)
 └── api
     ├── controller/    GameController, WaveController, TowerController
     ├── dto/           request and response records

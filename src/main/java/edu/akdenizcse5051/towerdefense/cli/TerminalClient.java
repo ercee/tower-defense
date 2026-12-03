@@ -1,0 +1,200 @@
+package edu.akdenizcse5051.towerdefense.cli;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.List;
+import java.util.Scanner;
+
+/** Simple text UI: type commands, see the board. Talks to the running API server. */
+public final class TerminalClient {
+
+    private static final String CLEAR_SCREEN = "\033[H\033[2J";
+    private static final List<String> TOWERS = List.of("ARCHER", "CANNON", "ICE");
+    private static final List<String> UPGRADES =
+            List.of("POISON_ARROW", "DOUBLE_SHOT", "RANGE_BOOST");
+    private static final List<String> STRATEGIES = List.of("NEAREST", "LOWEST_HP", "FASTEST");
+    private static final double STEP_SECONDS = 0.1;
+    private static final long STEP_MILLIS = 100;
+    private static final String HELP = """
+            Commands:
+              b <A|C|I> <x> <y>   build Archer / Cannon / Ice tower
+              u <tower> <P|D|R>   upgrade: Poison arrow / Double shot / Range boost
+              s <tower> <N|L|F>   strategy: Nearest / Lowest hp / Fastest
+              w                   start the next wave
+              t [seconds]         advance time (default 0.1)
+              r [seconds]         run in real time (default 10), stops when the wave ends
+              i                   start a new game
+              h                   this help       q   quit
+            <tower> is an id like tower-1, or just the number 1.
+            Map: '>' start, 'X' base, '.' path, A/C/I towers, g/a/B enemies.
+            """;
+
+    private final GameClient client;
+    private JsonNode init;
+    private JsonNode snapshot;
+
+    private TerminalClient(GameClient client) {
+        this.client = client;
+    }
+
+    public static void main(String[] args) {
+        String url = args.length > 0 ? args[0] : "http://localhost:8080";
+        new TerminalClient(new GameClient(url)).run(new Scanner(System.in));
+    }
+
+    private void run(Scanner in) {
+        try {
+            newGame();
+        } catch (ApiException e) {
+            System.out.println(e.getMessage());
+            return;
+        }
+        draw();
+        boolean running = true;
+        while (running) {
+            System.out.print("> ");
+            if (!in.hasNextLine()) {
+                break;
+            }
+            String line = in.nextLine().trim();
+            if (!line.isEmpty()) {
+                running = execute(line.split("\\s+"));
+            }
+        }
+    }
+
+    private boolean execute(String[] args) {
+        try {
+            switch (args[0].toLowerCase()) {
+                case "q" -> {
+                    return false;
+                }
+                case "h" -> System.out.print(HELP);
+                case "b" -> {
+                    snapshot = client.buildTower(resolve(arg(args, 1), TOWERS),
+                            integer(arg(args, 2)), integer(arg(args, 3)));
+                    draw();
+                }
+                case "u" -> {
+                    snapshot = client.upgradeTower(towerId(arg(args, 1)),
+                            resolve(arg(args, 2), UPGRADES));
+                    draw();
+                }
+                case "s" -> {
+                    snapshot = client.changeStrategy(towerId(arg(args, 1)),
+                            resolve(arg(args, 2), STRATEGIES));
+                    draw();
+                }
+                case "w" -> {
+                    snapshot = client.nextWave();
+                    draw();
+                }
+                case "t" -> {
+                    snapshot = client.tick(seconds(args, STEP_SECONDS));
+                    draw();
+                }
+                case "r" -> runRealTime(seconds(args, 10));
+                case "i" -> {
+                    newGame();
+                    draw();
+                }
+                default -> System.out.println("Unknown command. Type h for help.");
+            }
+        } catch (ApiException | IllegalArgumentException e) {
+            System.out.println("! " + e.getMessage());
+        }
+        return true;
+    }
+
+    private void newGame() {
+        init = client.init();
+        ObjectNode empty = new ObjectMapper().createObjectNode();
+        empty.putArray("towers");
+        empty.putArray("enemies");
+        empty.set("gold", init.get("gold"));
+        empty.set("baseHealth", init.get("baseHealth"));
+        empty.set("waveNumber", init.get("currentWave"));
+        empty.set("gameState", init.get("gameState"));
+        snapshot = empty;
+    }
+
+    private void runRealTime(double seconds) {
+        boolean waveWasActive = "WAVE_ACTIVE".equals(state());
+        int steps = (int) Math.round(seconds / STEP_SECONDS);
+        for (int i = 1; i <= steps; i++) {
+            snapshot = client.tick(STEP_SECONDS);
+            if (i % 5 == 0) {
+                draw();
+            }
+            if (isFinished(waveWasActive)) {
+                break;
+            }
+            pause();
+        }
+        draw();
+    }
+
+    private boolean isFinished(boolean waveWasActive) {
+        String state = state();
+        return state.equals("VICTORY") || state.equals("GAME_OVER")
+                || (waveWasActive && state.equals("PREPARATION"));
+    }
+
+    private String state() {
+        return snapshot.get("gameState").asText();
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(STEP_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void draw() {
+        System.out.print(CLEAR_SCREEN + BoardRenderer.render(init, snapshot));
+        System.out.println("(h = help)");
+    }
+
+    private static String arg(String[] args, int index) {
+        if (index >= args.length) {
+            throw new IllegalArgumentException("Missing argument. Type h for help.");
+        }
+        return args[index];
+    }
+
+    private static int integer(String text) {
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("'" + text + "' is not a whole number");
+        }
+    }
+
+    private static double seconds(String[] args, double fallback) {
+        if (args.length < 2) {
+            return fallback;
+        }
+        try {
+            return Double.parseDouble(args[1]);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("'" + args[1] + "' is not a number");
+        }
+    }
+
+    private static String towerId(String text) {
+        return text.matches("\\d+") ? "tower-" + text : text;
+    }
+
+    /** Accepts a full name or any unambiguous prefix, case-insensitive. */
+    static String resolve(String text, List<String> options) {
+        String upper = text.toUpperCase();
+        return options.stream()
+                .filter(option -> option.startsWith(upper))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Unknown value '" + text + "', use one of " + options));
+    }
+}
