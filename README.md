@@ -90,7 +90,9 @@ edu.akdenizcse5051.towerdefense
 | State | Behavioral | Enemy behavior (normal, frozen, poisoned, dead) and the game lifecycle | `enemy/state`, `game/state` |
 | Strategy | Behavioral | Choosing a tower's target with an algorithm that can change at runtime | `tower/strategy` |
 
-Trade-off analysis, the pattern mapping table and UML diagrams will live in `docs/`.
+Full documentation: [docs/DESIGN.md](docs/DESIGN.md) (summary, pattern mapping,
+trade-off analysis, AI usage) and [docs/UML.md](docs/UML.md) (class diagram and one
+sequence diagram per pattern).
 
 ## Scope
 
